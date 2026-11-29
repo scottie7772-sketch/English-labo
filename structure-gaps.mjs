@@ -8,7 +8,12 @@ assert.deepEqual(words('Resume production').map(w => w.w), ['resume', 'productio
 assert.deepEqual(words("Don't café-au-lait").map(w => w.w), ["don't", 'cafeaulait']);
 // 語頭: 隣まで1秒あれば0.3秒まで（以前は0.12秒）。近ければ6割まで
 assert.equal(padRange([5, 6], 4, 7).start, 4.7);
-assert.ok(Math.abs(padRange([5, 6], 4.8, 7).start - 4.88) < .01);
+assert.ok(Math.abs(padRange([5, 6], 4.8, 7).start - 4.91) < .01);
+// 隣り合う発話の余白は重ならない（重なると、照合の「ほかの行の音声と重なる」減点で、確定が0件になる）
+for (const gap of [.15, .3, .5, .7, .9, 1.2, 2]) {
+  const a = padRange([1, 1.8], 0, 1.8 + gap), b = padRange([1.8 + gap, 3], 1.8, 5);
+  assert.ok(a.end <= b.start + 1e-9, `余白が重ならない 隙間${gap}秒: ${a.end} > ${b.start}`);
+}
 // 手がかりの薄い行が3つ続いても、前後が確実で構造が合えば補う
 const script = [], regions = [], hints = []; let t = 1;
 const add = (text, kind, reads, said = true) => {
@@ -31,4 +36,7 @@ assert.ok(res.pairs.filter(p => [8, 9, 10].includes(p.row)).every(p => p.kind ==
 const bad = alignByStructure(script.filter((_, i) => i !== 9), regions, hints);
 assert.ok(bad.ok);
 assert.ok(![8, 9].every(r => bad.pairs.some(p => p.row === r && p.kind === 'inferred')), '数が合わなければ補わない');
+// 割り当て結果の区間どうしが重ならない（重なると単語帳づくりで全部「未確定」になる）
+const segs = res.pairs.flatMap(p => p.segments).sort((a, b) => a.start - b.start);
+for (let i = 1; i < segs.length; i++) assert.ok(segs[i].start >= segs[i - 1].end - 1e-9, `区間が重ならない ${segs[i - 1].end} > ${segs[i].start}`);
 console.log('structure-gaps OK');

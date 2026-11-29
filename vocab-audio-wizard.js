@@ -230,7 +230,8 @@ async function reviewOnce(kind, id) {
       if (d.v && b.closest('[data-filter]')) { filter = d.v; shown = PAGE; open = null; return draw(); }
       if (d.more != null) { shown += PAGE; return draw(); }
       if (d.open) { open = open === d.open ? null : d.open; return draw(); }
-      if (d.play) { const [key, k] = d.play.split('|'), x = rec.items.find(y => y.key === key); const m = await wa(); if (!(await m.playRef(x.refs[k].ref))) toast('録音が見つかりません'); return; }
+      if (d.play) { const cut = d.play.lastIndexOf('|'), key = d.play.slice(0, cut), k = d.play.slice(cut + 1), x = rec.items.find(y => y.key === key);   // 項目のキーに「|」が含まれる
+        if (!x?.refs[k]) return toast('この項目の録音が見つかりません'); const m = await wa(); if (!(await m.playRef(x.refs[k].ref))) toast('録音が見つかりません'); return; }
       if (d.cplay != null && it) { const { c, w } = candRange(it, +d.cplay); (await wa()).playRef({ src: c.src, start: w.start, end: w.end }); return; }
       if (d.adj && it) {
         const [n, edge, delta] = d.adj.split(':'), { w } = candRange(it, +n), v = Math.round((w[edge] + +delta) * 1000) / 1000;

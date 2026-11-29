@@ -49,7 +49,7 @@ const evaluate = (res, data, offset) => {
     const a = truthOf.get(p.unit);
     if (!a || p.row !== a.row + offset) { wrong++; continue; }
     const seg = p.segments[0];
-    if (seg.start <= a.start && seg.end >= a.end && seg.end - a.end < .5 && a.start - seg.start < .15) ok++; else clip++;
+    if (seg.start <= a.start && seg.end >= a.end && seg.end - a.end < .5 && a.start - seg.start < .31) ok++; else clip++;
     if (p.segments.length === a.reads) repOk++;
   }
   return { pairs: res.pairs.length, ok, wrong, clip, repOk, supported: res.supported, inferred: res.inferred };

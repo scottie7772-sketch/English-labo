@@ -4,11 +4,11 @@
 // 3) align piece by piece with a tolerant word alignment (dynamic programming),
 // 4) matched script words take the recognised times, the others are interpolated, 5) lines get start/end.
 
-const norm = (w) => w.toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9']/g, '').replace(/^'+|'+$/g, '');
+const norm = (w) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").replace(/[^a-z0-9']/g, '').replace(/^'+|'+$/g, '');
 // words with their character positions (hyphenated names count as one word: Qui-Gon → quigon)
 export function words(text) {
   const out = [];
-  for (const m of String(text || '').matchAll(/[A-Za-z0-9][A-Za-z0-9'’‘`-]*/g)) { const w = norm(m[0]); if (w) out.push({ w, cs: m.index, ce: m.index + m[0].length }); }
+  for (const m of String(text || '').matchAll(/[A-Za-z0-9\u00C0-\u024F][A-Za-z0-9\u00C0-\u024F'’‘`-]*/g)) { const w = norm(m[0]); if (w) out.push({ w, cs: m.index, ce: m.index + m[0].length }); }
   return out;
 }
 function near(a, b) {

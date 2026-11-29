@@ -88,6 +88,26 @@ export function alignByStructure(rows, regions, hints = [], { slack = .15, minSu
     const a = pairs[k - 1], b = pairs[k + 1];
     if (a && b && a.kind === 'supported' && b.kind === 'supported' && a.row + 1 === p.row && p.row + 1 === b.row && a.unit + 1 === p.unit && p.unit + 1 === b.unit) p.kind = 'inferred';
   });
+  // 手がかりの薄い組が連続して並び（行も発話も連続）、その前後が「手がかりあり」で隣り合うなら、構造（見出し語=1回・例文=繰り返し）が全部合うときだけ順序から補う（1.19.51）
+  for (let k = 0; k < pairs.length; k++) {
+    if (pairs[k].kind !== 'weak') continue;
+    let e = k; while (e + 1 < pairs.length && pairs[e + 1].kind === 'weak' && pairs[e + 1].row === pairs[e].row + 1 && pairs[e + 1].unit === pairs[e].unit + 1) e++;
+    const a = pairs[k - 1], b = pairs[e + 1], run = pairs.slice(k, e + 1);
+    if (e > k && a && b && a.kind !== 'weak' && b.kind !== 'weak' && a.row + 1 === pairs[k].row && pairs[e].row + 1 === b.row && a.unit + 1 === pairs[k].unit && pairs[e].unit + 1 === b.unit
+      && run.every(p => (rows[p.row].kind === 'head') === (units[p.unit].reads.length === 1))) run.forEach(p => { p.kind = 'inferred'; });
+    k = e;
+  }
+  // 確実な組と組のあいだに、未対応の行と未対応の発話が同じ数だけあり、種類（見出し語=1回・例文=繰り返し）が全部合うなら、順序どおりに補う（要確認）
+  {
+    const firm = pairs.filter(p => p.kind !== 'weak'), add = [];
+    for (let k = 0; k + 1 < firm.length; k++) {
+      const A = firm[k], B = firm[k + 1], n = B.row - A.row - 1;
+      if (n < 1 || n > 8 || B.unit - A.unit - 1 !== n) continue;
+      let fine = true; for (let i = 1; i <= n; i++) if ((rows[A.row + i].kind === 'head') !== (units[A.unit + i].reads.length === 1)) fine = false;
+      if (fine) for (let i = 1; i <= n; i++) add.push({ row: A.row + i, unit: A.unit + i, sim: 0, kind: 'inferred' });
+    }
+    if (add.length) { const have = new Set(pairs.filter(p => p.kind !== 'weak').map(p => p.row)); pairs.push(...add.filter(p => !have.has(p.row))); pairs.sort((a, b) => a.row - b.row); }
+  }
   out.supported = pairs.filter(p => p.kind === 'supported').length; out.inferred = pairs.filter(p => p.kind === 'inferred').length;
   if (out.supported < Math.max(minSupported, Math.floor(minShare * Math.min(M, K)))) { out.why = 'weak-evidence'; return out; }
   out.pairs = pairs.filter(p => p.kind !== 'weak').map(p => {

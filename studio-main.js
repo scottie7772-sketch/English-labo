@@ -31,7 +31,7 @@ import { frameRms, frameZcr, edgeCut, isScreenRec, defaultCut } from './media-au
 import { kfRegisterScript, kfLocateFlow } from './studio-kinfure-ui.js';
 import { TIERS, bytesPerMin, compressAudio, estimate, cutAac } from './compress.js';
 
-export const STUDIO_VERSION = '0.21.35';
+export const STUDIO_VERSION = '0.21.36';
 const STUDIO_UPDATED_JST = '2026-11-24 JST';
 const LIMIT = { video: 45 * 60, audio: 100 * 60 };   // one import: video up to 45 min, audio up to 100 min in total (user decisions; 1.16: 75 → 100)
 let ROOT = null, BASE = '', HOST = null;   // HOST: set when the studio runs inside English Labo
@@ -4048,7 +4048,7 @@ async function editorScreen(el, params, revision) {
       say(`${label}　発話区間 ${Math.floor(100 * cursor / end)}%`);
       const { audio, offset } = await reader.read(cursor - .5, stop + 1.5);
       const from = Math.max(0, Math.floor((Math.max(0, cursor - .25) - offset) * 16000)), to = Math.min(audio.length, Math.ceil((Math.min(end, stop + 1.25) - offset) * 16000));
-      const origin = from / 16000 + offset, regs = speechRegions(audio.subarray(from, to), 16000);
+      const origin = from / 16000 + offset, regs = speechRegions(audio.subarray(from, to), 16000, { edge: true });
       if (stop < end) {
         const crossing = regs.find(r => origin + r.start < stop && origin + r.end > stop);
         if (crossing) { const finish = origin + crossing.end; if (finish < stop + 1.1) stop = Math.min(end, Math.ceil((finish + .05) * 1000) / 1000); else if (origin + crossing.start >= cursor + 16) stop = Math.floor((origin + crossing.start) * 1000) / 1000; }
@@ -4065,17 +4065,19 @@ async function editorScreen(el, params, revision) {
   async function recogniseExampleUnits(reader, label, units, { say, cancelled, done = [], onHint = null }) {
     const targets = units.filter(u => u.reads.length > 1).map(u => u.span), hints = done.map(h => ({ ...h }));
     const finished = new Set(done.map(h => `${h.start}:${h.end}`));
+    // 発話区間の端を補正した（1.19.50）ので、前回の文字起こしは「ほぼ同じ場所」なら済みとみなす（端が0.6秒以内でずれていても）
+    const isDone = (a, z) => finished.has(`${a}:${z}`) || hints.some(h => Math.abs(h.start - a) < .6 && Math.abs(h.end - z) < .8 && h.end > a && h.start < z);
     let tr = null, i = 0;
     try {
       while (i < targets.length && !cancelled()) {
-        if (finished.has(`${targets[i][0]}:${targets[i][1]}`) || ( done.some(h => h.start === targets[i][0]) )) { i++; continue; }   // 前回までに文字起こし済み
+        if (isDone(targets[i][0], targets[i][1])) { i++; continue; }   // 前回までに文字起こし済み
         const first = targets[i]; let j = i;
         while (j + 1 < targets.length && targets[j + 1][1] - first[0] <= 22) j++;   // 1回の読み込みに収まる例文をまとめる
         const { audio, offset } = await reader.read(first[0] - .5, targets[j][1] + .5);
         tr ||= openTranscriber('en', say, { quality: 'acc' });
         for (let k = i; k <= j && !cancelled(); k++) {
           const [a, z] = targets[k];
-          if (finished.has(`${a}:${z}`)) continue;
+          if (isDone(a, z)) continue;
           say(`${label}　例文を文字起こし ${k + 1}/${targets.length}（途中で中止しても、続きから再開できます）`);
           const cues = await recognisePiece(tr, audio, Math.max(0, a - .1 - offset), Math.min(audio.length / 16000, z + .1 - offset));
           const text = (cues.raw || cues.map(x => x.text).join(' ')).trim();
@@ -4126,6 +4128,8 @@ async function editorScreen(el, params, revision) {
         // 途中結果（発話区間・例文の文字起こし）は音声ごとに保存する。同じ音声なら、中断したところから続ける（台本や設定が変わっても有効）。
         const ckKey = `sa-ckpt:${set.id}:${src.id}`, ckSig = [src.id, src.size ?? (src.blob?.size || 0), src.duration || 0].join('|');
         let ck = await sdb.get('meta', ckKey); if (ck?.sig !== ckSig) ck = { key: ckKey, sig: ckSig, cursor: 0, regions: [], regionsDone: false, hints: [] };
+        else if (ck.edge !== 1) ck = { ...ck, cursor: 0, regions: [], regionsDone: false };   // 端の補正前の発話区間は使わない（例文の文字起こしは残す）
+        ck.edge = 1;
         const saveCk = () => sdb.put('meta', { ...ck, savedAt: Date.now() });
         if (ck.regionsDone || ck.cursor || ck.hints.length) notes.push(`${label}: 前回の途中結果から続けます（発話区間 ${ck.regionsDone ? '済み' : `${Math.round(ck.cursor)}秒まで`}・例文の文字起こし ${ck.hints.length}件）`);
         try {

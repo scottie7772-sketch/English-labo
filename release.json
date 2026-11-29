@@ -1,9 +1,9 @@
 {
-  "version": "1.19.51",
-  "studio": "0.21.37",
-  "id": "1367ed52596e",
+  "version": "1.19.52",
+  "studio": "0.21.38",
+  "id": "221cb9c1c197",
   "files": {
-    "app-version.js": "14071d04c8eedf702cec3dec6f6128fe0c2ec96d2856d32cb06980be2580fbdb",
+    "app-version.js": "ff393616b308278cb7e2e863af7b1405bef511b1b090d7bf0d319f92f55fe4e2",
     "app.css": "d1adba5c48fbd43196e9f9cf9d2ff3d0cbe85acaa9c1f3e650e8da326a21aded",
     "app.js": "669a6edfd8e1864933f35189366d8f57716304794afd78bd2120fe35011105cf",
     "asr.js": "46f48d92bfa90703e29b27d93efd6383fbd140bda1d7ed79b64f27e3f0ba2166",
@@ -77,7 +77,7 @@
     "studio-ma-audit.js": "0bf00b47b86afa7211b726f60c176a357331fc1eb9defa3e34a266a520ea57dc",
     "studio-ma-boundary.js": "43468bb9b9a8651c541537b9cdf4188f4eb7c521bbb686936e231a4a4d5daf4c",
     "studio-ma-tools.js": "6fa1d05c631c8de343873bb6786347730eff7d7e5bcf275626403b432f497eaf",
-    "studio-main.js": "f55e6e5888d45c617529e2378a790fdf420d2b37f45cd4a4e6f0a203ff74053b",
+    "studio-main.js": "5f157646dc5b8bca751581c20bc57068b93de3e380b3451376de3c74c1ae5a4c",
     "studio-names.js": "a9fa05915d07722dd9a06b490e4c2d6677246a344b0d91c474491211c98e1e60",
     "studio-ops.js": "9409f5637d360eb6b27b615c05d6895123e25cb5d86abeda103f56e6f32db6d4",
     "studio-playback-boundary.js": "2aa7fd203c2e92fd2e463e853d568ddae785835651eaa0106dc124b83c7648a3",

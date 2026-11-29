@@ -31,7 +31,7 @@ import { frameRms, frameZcr, edgeCut, isScreenRec, defaultCut } from './media-au
 import { kfRegisterScript, kfLocateFlow } from './studio-kinfure-ui.js';
 import { TIERS, bytesPerMin, compressAudio, estimate, cutAac } from './compress.js';
 
-export const STUDIO_VERSION = '0.21.36';
+export const STUDIO_VERSION = '0.21.37';
 const STUDIO_UPDATED_JST = '2026-11-24 JST';
 const LIMIT = { video: 45 * 60, audio: 100 * 60 };   // one import: video up to 45 min, audio up to 100 min in total (user decisions; 1.16: 75 → 100)
 let ROOT = null, BASE = '', HOST = null;   // HOST: set when the studio runs inside English Labo
@@ -4062,8 +4062,8 @@ async function editorScreen(el, params, revision) {
     return out;
   }
   // 例文（繰り返される発話）の1回目だけを文字起こしする。見出し語と繰り返し（2回目）は文字起こししない（全体の約1/3）。時刻は発話区間そのもの。
-  async function recogniseExampleUnits(reader, label, units, { say, cancelled, done = [], onHint = null }) {
-    const targets = units.filter(u => u.reads.length > 1).map(u => u.span), hints = done.map(h => ({ ...h }));
+  async function recogniseExampleUnits(reader, label, units, { say, cancelled, done = [], onHint = null, skip = null }) {
+    const targets = units.filter(u => u.reads.length > 1 && !skip?.has(u.span[0])).map(u => u.span)   // skip: すでに対応づけられた発話は文字起こししない, hints = done.map(h => ({ ...h }));
     const finished = new Set(done.map(h => `${h.start}:${h.end}`));
     // 発話区間の端を補正した（1.19.50）ので、前回の文字起こしは「ほぼ同じ場所」なら済みとみなす（端が0.6秒以内でずれていても）
     const isDone = (a, z) => finished.has(`${a}:${z}`) || hints.some(h => Math.abs(h.start - a) < .6 && Math.abs(h.end - z) < .8 && h.end > a && h.start < z);
@@ -4151,7 +4151,7 @@ async function editorScreen(el, params, revision) {
         const covered = r => r.pairs.filter(p => lines[p.row].kind === 'example').length;
         if (repeatedUnits >= 3 && (!res.ok || covered(res) < .6 * Math.min(repeatedUnits, exampleRows))) {
           try {
-            const extra = await recogniseExampleUnits(reader, label, parseUnits(regions), { say, cancelled: () => cancelled || revision !== routeRevision, done: ck.hints, onHint: async (all) => { ck.hints = all.map(h => ({ ...h })); await saveCk(); } });
+            const extra = await recogniseExampleUnits(reader, label, parseUnits(regions), { skip: res.ok ? new Set(res.pairs.map(p => res.unitList[p.unit]?.span[0])) : null, say, cancelled: () => cancelled || revision !== routeRevision, done: ck.hints, onHint: async (all) => { ck.hints = all.map(h => ({ ...h })); await saveCk(); } });
             if (cancelled) break;
             const second = alignByStructure(rowsIn, regions, [...(hintsBy.get(src.id) || []), ...extra]);
             if (second.ok && (!res.ok || second.pairs.length >= res.pairs.length)) res = second;
